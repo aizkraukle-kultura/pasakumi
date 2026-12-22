@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Priecīgus svētkus! – Iegriez iedvesmu</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Georgia,"Times New Roman",serif;color:#fff;background:radial-gradient(circle at 50% 28%,#2b5f8f,#0f2742 72%);display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px 12px 10px;overflow-x:hidden}
+h1{margin:6px 0 2px;font-size:clamp(28px,6.5vw,48px);text-align:center;color:#ffd75e;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.sub{margin:0 0 10px;text-align:center;font-size:clamp(15px,3.3vw,22px);font-style:italic;max-width:640px}
+.stage{position:relative;width:min(92vw,60vh,560px);aspect-ratio:1;margin:12px 0 4px}
+canvas{width:100%;height:100%;display:block}
+.ptr{position:absolute;left:50%;top:-12px;width:0;height:0;margin-left:-16px;border-left:16px solid transparent;border-right:16px solid transparent;border-top:36px solid #fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));transform-origin:50% 0;z-index:2}
+.ptr.tk{animation:tk .12s}
+@keyframes tk{50%{transform:rotate(-14deg)}}
+button{font:inherit;cursor:pointer}
+#go{margin-top:12px;font-size:clamp(18px,4.5vw,26px);font-weight:bold;padding:12px 34px;border:0;border-radius:40px;color:#fff;background:linear-gradient(#e63946,#b5121f);box-shadow:0 4px 0 #7d0b15,0 8px 16px rgba(0,0,0,.4)}
+#go:disabled{opacity:.6;cursor:default}
+#mute{position:fixed;top:10px;right:10px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:50%;width:42px;height:42px;font-size:20px;z-index:3}
+footer{margin-top:auto;padding-top:14px;font-size:10px;opacity:.6}
+.snow{position:fixed;top:-24px;pointer-events:none;animation:fall linear infinite;opacity:.75}
+@keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
+#ov{position:fixed;inset:0;background:rgba(5,15,30,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#ov.on{display:flex}
+.card{background:#fffaf0;color:#2b2b2b;max-width:480px;width:100%;max-height:92vh;overflow:auto;border-radius:18px;padding:24px 22px;border-top:10px solid var(--c);box-shadow:0 10px 40px rgba(0,0,0,.5);animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.card h2{margin:0 0 10px;font-size:clamp(22px,5vw,28px);color:var(--c)}
+.card p{margin:0 0 12px;font-size:clamp(16px,4vw,19px);line-height:1.5}
+.card .id{background:#f3ead6;border-radius:10px;padding:10px 12px;font-size:clamp(15px,3.8vw,17px)}
+.card button{display:block;margin:14px auto 0;padding:10px 26px;border:0;border-radius:30px;color:#fff;background:var(--c);font-size:17px}
+@media (prefers-reduced-motion:reduce){.snow{display:none}}
+</style>
+</head>
+<body>
+<button id="mute" title="Skaņa" aria-label="Ieslēgt vai izslēgt skaņu">🔔</button>
+<h1>Priecīgus svētkus!</h1>
+<p class="sub">Lai idejas raisās un sapņi piepildās!</p>
+<div class="stage"><div class="ptr" id="ptr"></div><canvas id="cv"></canvas></div>
+<button id="go">Iegriez iedvesmu!</button>
+<footer>© ANKP ❤️ Claude</footer>
+
+<div id="ov"><div class="card" id="card">
+<h2 id="ct"></h2><p id="cw"></p><p class="id" id="ci"></p>
+<button id="again">Griezt vēlreiz</button>
+</div></div>
+
+<script>
+const W=[
+["Mazāk Excel","Mazāk Excel, vairāk cilvēku!","Lai jaunajā gadā atskaites rakstās pašas, bet tu vari baudīt īstu kopā būšanu.","sarīko vienu notikumu pilnīgi bez scenārija — tikai tēja, pīrāgi un jautājums: „Kas mūsu vietā pēdējā laikā ir bijis vislabākais?“"],
+["Uz riteņiem","Kultūra uz riteņiem!","Ja cilvēki netiek līdz kultūrai, lai kultūra aizbrauc pie viņiem!","sakomplektē „Kultūras čemodānu“ (skaņa + gaisma + stāstnieks) un aizved nelielu koncertu vai darbnīcu tur, kur autobuss kursē tikai reizi dienā."],
+["Paaudžu tilts","Paaudžu tilts!","Lai jaunajā gadā jaunieši un seniori viens otru pārsteidz, nevis vienkārši līdzāspastāv.","uztaisi „Prasmju biržu“ — seniori ierāda, kā cept īstus pīrāgus vai adīt rakstus, bet jaunieši nofilmē TikTok rullīti vai izveido digitālu stāstu karti."],
+["Kultūras recepte","Kultūras recepte pret ziemas pelēcību!","Lai tavs darbs kļūst par labākajām zālēm pret vientulību un nogurumu.","sadarbībā ar sociālo darbinieku vai ģimenes ārstu uzaicini vientulīgākus novada ļaudis uz bezmaksas radošo pēcpusdienu vai sarunu klubu („Arts on Prescription“)."],
+["Lēnais tūrisms","Lēnais tūrisms ar kultūras garšu!","Lai viesi Aizkraukles novadā nevis tikai izbrauc cauri, bet apstājas, ieelpo un atgriežas.","izveido „lēno stāstu pastaigu“ pa Sēlijas vai Vidusdaugavas takām ar vietējo saimnieku pieturām un lejupielādējamu audiogidu."],
+["Atslēgas","Atdod atslēgas uz vienu vakaru!","Lai jaunajā gadā tev ir mazāk jānes uz saviem pleciem un vairāk jāpriecājas par citu drosmi.","uztici viena vakara vai pasākuma programmu „Jauniešu kuratoru komandai“ — ļauj viņiem pašiem izlemt, ko un kā darīt."],
+["Radošie meistari","Radošā industrija, kas garšo un pelna!","Lai idejas ne tikai skan skaisti sapulcēs, bet arī pilda vietējo meistaru makus.","saved kopā vietējo amatnieku, pārtikas ražotāju un dizaineri, lai radītu vienu unikālu novada dāvanu komplektu."],
+["Pierobežas spēks","Pierobežas spēks!","Lai mūsu novada tālākie pagasti nejūtas kā nomale, bet kā krustpunkts ar kaimiņu novadiem (arī Lietuvas).","uzrīko kopīgu pierobežas amatnieku vai kulinārā mantojuma dienu ar kaimiņiem no citiem novadiem vai pagastiem."],
+["Tukšās telpas","Tukšās telpas atmoda!","Lai katrs aizmirsts stūris vai tukšs skatlogs jaunajā gadā iemirdzas ar jaunu dzīvību.","uztaisi īslaicīgu pop-up izstādi, lasītavu vai tirdziņu kādā ikdienā neizmantotā telpā pie stacijas vai pagasta centrā."],
+["Līdzradītājs","Apmeklētājs kā līdzradītājs!","Lai publika nevis tikai sēž zālē un vērtē, bet pieliek savu roku.","„Atnes savu gabaliņu“ — izstāde, kur eksponātus (piemēram, mīļākās krūzes vai vecas fotogrāfijas ar 3 teikumu stāstu) sanes paši iedzīvotāji."],
+["Bez interneta","Bezinterneta burvība!","Lai arī tur, kur pazūd mobilais internets, neizzūd labs stāsts un humors.","izveido pastaigu maršrutu vai spēli dabā, kas strādā bez interneta — ar drukātu karti, zīmogiem un īstiem cilvēkiem kontrolpunktos."],
+["Mākslinieks","Mākslinieks laukos!","Lai jaunajā gadā svaigs skats no malas iedvesmo arī pašus vietējos.","uzaicini uz 1–2 nedēļām mākslinieku, rakstnieku vai mūziķi rezidencē pie kāda novada pilskalna vai muižas — ar atvērto durvju darbnīcu kaimiņiem."],
+["Pie cilvēkiem","Kultūra tur, kur ir cilvēki!","Lai tu negaidi pie tukšām zāles durvīm, bet ej pretī ar smaidu.","uztaisi 15 minūšu pārsteiguma koncertu vai dzejas lasījumu vietējā veikalā, tirgū vai dzelzceļa stacijā piektdienas pēcpusdienā."],
+["Mazais grants","Mazais grants lielai dzirkstij!","Lai katra kaimiņu iniciatīva atrod savu mazo atspēriena punktu.","iedrošini kādu neformālu pagasta draugu grupu pieteikties mini-grantam (un ja tāda vēl nav, kāpēc ne izsludināt?) un uztaisīt savas ielas vai ciema svētkus."],
+["Digitālais miers","Digitālais miers un skaidrība!","Lai tavs dators jaunajā gadā nekad neuzkaras pirms pasākuma, bet sociālie tīkli runā cilvēcīgā valodā.","vienu mēnesi afišu vietā liec tikai vienu vecu bildi vai vietējā cilvēka citātu/stāstu ar jautājumu kopienai."],
+["Elpa sev","Elpa sev!","Lai jaunajā gadā tu ne tikai iedvesmo citus, bet arī izbaudi siltu tēju, brīvu vakaru un prieku par padarīto.","vienā pasākumā apzināti atsakies no 30% liekās perfekcijas un atstāj 20 minūtes vienkāršai sarunai ar kolēģiem un viesiem pēc priekškara."]
+];
+const COL=["#d62839","#1f8a4c","#e8930c","#1e78d2","#8e44ad","#e0457b","#0f9d94","#c0561b"];
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),go=document.getElementById('go'),ptr=document.getElementById('ptr'),ov=document.getElementById('ov');
+const N=W.length,A=2*Math.PI/N,TAU=2*Math.PI;
+let rot=0,busy=false,last=-1,S=0,ac=null,mute=false;
+
+function size(){const d=window.devicePixelRatio||1;S=cv.getBoundingClientRect().width;cv.width=cv.height=Math.round(S*d);cx.setTransform(d,0,0,d,0,0);draw();}
+function draw(){
+  const R=S/2,r=R-10;
+  cx.clearRect(0,0,S,S);cx.save();cx.translate(R,R);
+  cx.beginPath();cx.arc(0,0,R-2,0,7);cx.fillStyle='#ffd75e';cx.fill();
+  for(let i=0;i<N;i++){
+    const a0=rot+i*A-Math.PI/2;
+    cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,r,a0,a0+A);cx.closePath();
+    cx.fillStyle=COL[i%8];cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();
+    cx.save();cx.rotate(a0+A/2);cx.fillStyle='#fff';cx.textAlign='right';cx.textBaseline='middle';
+    cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=3;
+    let fs=r*.075;cx.font='bold '+fs+'px Georgia,serif';
+    const mw=r*.66,w=cx.measureText(W[i][0]).width;
+    if(w>mw){fs*=mw/w;cx.font='bold '+fs+'px Georgia,serif';}
+    cx.fillText(W[i][0],r-14,0);cx.restore();
+  }
+  cx.beginPath();cx.arc(0,0,r*.13,0,7);cx.fillStyle='#fff';cx.fill();
+  cx.fillStyle='#d62839';cx.font=(r*.12)+'px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('★',0,2);
+  cx.restore();
+}
+function idx(){const m=((-rot)%TAU+TAU)%TAU;return Math.floor(m/A)%N;}
+
+function ctx(){
+  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume();
+}
+function tick(){
+  if(mute||!ac)return;
+  const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type='triangle';o.frequency.value=900+Math.random()*200;
+  g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.05);
+}
+function bell(){
+  if(mute||!ac)return;
+  const t=ac.currentTime;
+  [[1318,.16],[2637,.07],[3951,.04],[5300,.02]].forEach(([f,v],k)=>{
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+2.2-k*.35);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+2.3);
+  });
+}
+
+function spin(){
+  if(busy)return;ctx();busy=true;go.disabled=true;
+  let t;do{t=Math.floor(Math.random()*N);}while(t===last);
+  const j=(Math.random()-.5)*.7,base=-(t+.5+j)*A,r0=rot;
+  const k=Math.ceil((r0+6*TAU-base)/TAU),rf=base+k*TAU,dur=5200,t0=performance.now();
+  let li=idx();
+  (function f(n){
+    const p=Math.min(1,(n-t0)/dur),e=1-Math.pow(1-p,3.4);
+    rot=r0+(rf-r0)*e;draw();
+    const i=idx();
+    if(i!==li){li=i;tick();ptr.classList.remove('tk');void ptr.offsetWidth;ptr.classList.add('tk');}
+    if(p<1)requestAnimationFrame(f);
+    else{rot=rf;draw();last=t;bell();setTimeout(()=>{show(t);busy=false;go.disabled=false;},700);}
+  })(t0);
+}
+function show(i){
+  document.getElementById('card').style.setProperty('--c',COL[i%8]);
+  document.getElementById('ct').textContent=W[i][1];
+  document.getElementById('cw').textContent=W[i][2];
+  document.getElementById('ci').textContent='Ideja: '+W[i][3];
+  ov.classList.add('on');
+}
+function close(){ov.classList.remove('on');}
+
+go.onclick=spin;
+document.getElementById('again').onclick=()=>{close();spin();};
+ov.onclick=e=>{if(e.target===ov)close();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+document.getElementById('mute').onclick=function(){mute=!mute;this.textContent=mute?'🔕':'🔔';};
+window.addEventListener('resize',size);
+
+for(let i=0;i<22;i++){
+  const s=document.createElement('span');s.className='snow';s.textContent='❄';
+  s.style.left=Math.random()*100+'vw';s.style.fontSize=(10+Math.random()*16)+'px';
+  s.style.animationDuration=(9+Math.random()*10)+'s';s.style.animationDelay=(-Math.random()*15)+'s';
+  document.body.appendChild(s);
+}
+size();
+</script>
+</body>
+</html>
